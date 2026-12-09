@@ -975,9 +975,13 @@ export class SamsungRacAccessory {
     return this.filterLife();
   }
 
-  /** 100 rather than 0 when unknown: an invented "replace me now" is worse. */
   private filterLife(): number {
-    return Number.isFinite(this.status.filterLife) ? this.status.filterLife as number : 100;
+    if (!Number.isFinite(this.status.filterLife)) {
+      throw new this.platform.api.hap.HapStatusError(
+        this.platform.api.hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE,
+      );
+    }
+    return this.status.filterLife as number;
   }
 
   private getModeSwitch(spec: ModeSwitch): CharacteristicValue {
@@ -1232,8 +1236,14 @@ export class SamsungRacAccessory {
 
       const filter = this.accessory.getService(this.platform.Service.FilterMaintenance);
       filter?.updateCharacteristic(this.platform.Characteristic.FilterChangeIndication, this.filterChange());
-      if (filter && this.hasFilterLifeReading()) {
-        filter.updateCharacteristic(this.platform.Characteristic.FilterLifeLevel, this.filterLife());
+      const level = this.platform.Characteristic.FilterLifeLevel;
+      if (filter && this.findCharacteristic(level, filter)) {
+        if (this.hasFilterLifeReading()) {
+          filter.updateCharacteristic(level, this.filterLife());
+        } else {
+          filter.updateCharacteristic(level, new this.platform.api.hap.HapStatusError(
+            this.platform.api.hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE));
+        }
       }
 
       const outdoor = this.outdoorService();
