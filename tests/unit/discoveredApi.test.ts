@@ -63,6 +63,30 @@ describe('UUID-bound API', () => {
     expect(h.sent.at(-1)?.host).toBe(newHost);
   });
 
+  it('logs reconnects to the same address at debug, and only a move at info', async () => {
+    const log = { info: jest.fn(), debug: jest.fn() };
+    let reachable = true;
+    let host = oldHost;
+    const api = new DiscoveredApi({ host: oldHost, token: 'paired-token', pem: Buffer.from('test'), transport: async request => {
+      if (!reachable || request.host !== host) { throw new Error('EHOSTUNREACH'); }
+      return { status: 200, headers: {}, body: JSON.stringify(document()) };
+    } }, uuid, { resolve: async () => host, invalidate: jest.fn() }, log);
+    await api.get('/devices');
+    reachable = false;
+    await expect(api.get('/devices')).rejects.toThrow(UnreachableError);
+    reachable = true;
+    await api.get('/devices');
+    expect(log.info).not.toHaveBeenCalled();
+    reachable = false;
+    await expect(api.get('/devices')).rejects.toThrow(UnreachableError);
+    reachable = true;
+    host = newHost;
+    await api.get('/devices');
+    expect(log.info).toHaveBeenCalledTimes(1);
+    expect(log.info).toHaveBeenCalledWith(`${uuid.toLowerCase()} moved from ${oldHost} to ${newHost}.`);
+    api.close();
+  });
+
   it('never replays a write after losing its response', async () => {
     const h = build();
     h.reply.mockImplementation(async request => {

@@ -13,6 +13,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   unit doesn't report its filter counter, instead of a made-up 100%. The
   replacement alarm is unaffected. Contributed by @m1h4 in #13.
 
+### Fixed
+
+- A unit that kept dropping off WiFi filled the log with an `SSDP verified`
+  line on every reconnect. Reconnecting to the same address is now logged only
+  in debug mode, and the normal log gets a line only when a unit has moved to a
+  new address. Reported in #12.
+
 ## [0.5.0] - 2026-11-16
 
 ### Added

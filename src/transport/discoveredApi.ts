@@ -69,8 +69,13 @@ export class DiscoveredApi implements DeviceApi {
           throw new UnreachableError('Discovery stopped.');
         }
         this.current = api;
+        // Units that drop off WiFi reconnect often; only a real move is worth an info line.
+        if (host !== this.lastHost) {
+          this.log?.info(`${this.uuid} moved from ${this.lastHost} to ${host}.`);
+        } else {
+          this.log?.debug(`Connected to ${this.uuid} at ${host}.`);
+        }
         this.lastHost = host;
-        this.log?.info(`SSDP verified ${this.uuid} at ${host}.`);
         return api;
       } catch (error) {
         api.close();
